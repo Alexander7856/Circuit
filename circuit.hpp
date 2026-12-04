@@ -5,7 +5,7 @@
 #include <algorithm>
 #include <iostream>
 #include "elements.hpp"
-
+//changes
 class Circuit{
 public:
     std::vector<std::vector<int>> adj_list;
