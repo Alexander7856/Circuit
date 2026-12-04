@@ -17,7 +17,7 @@
 
 // Создаёт сетку из узлов
 std::vector<QPointF> make_grid(QGraphicsScene& scene, Circuit C){
-    auto layers = C.get_layers_BFS();
+    auto layers = C.oriented_BFS();
     std::vector<QPointF> P(C.getsize());
     int M = layers.size();
     for(int i = 0; i < M; i++){
@@ -117,7 +117,7 @@ void draw_between(QGraphicsScene& scene, const Circuit& C, int num1, int num2, Q
     std::vector<std::shared_ptr<Element>> comps;
     // Находит все инцидентые обоим вершинам одновременно рёбра
     for (int i = 0; i < C.adj_list[num1].size(); i++) {
-        std::shared_ptr<Element> e = C.comps[C.adj_list[num1][i]];
+        std::shared_ptr<Element> e = C.edges[C.adj_list[num1][i]];
         if (e->to == num2) {
             comps.push_back(e);
         }
@@ -130,8 +130,9 @@ void draw_between(QGraphicsScene& scene, const Circuit& C, int num1, int num2, Q
 }
 
 // Соединяет все узлы в цепи компонентами
-void connect(QGraphicsScene& scene,const Circuit& C,std::vector<QPointF> P){
+void connect(QGraphicsScene& scene,Circuit C,std::vector<QPointF> P){
     // Таблица связей, между какими узлами рисовали или нет
+    int N = C.getsize();
     int drawn[C.size][C.size];
     for(int i = 0; i < C.size;i++){
         for(int j = 0; j < C.size; j++){
@@ -143,7 +144,7 @@ void connect(QGraphicsScene& scene,const Circuit& C,std::vector<QPointF> P){
         for(int j = 0; j < N; j++){
             int curr = C.adj_list[i][j];
 
-            int neighbour = C.comps[curr]->to;
+            int neighbour = C.edges[curr]->to;
             // Нарисовать между парой узлов, если ещё не рисовали
             if (drawn[i][neighbour] == 0){
                 draw_between(scene,C,i,neighbour,P[i],P[neighbour],(double)j,(double)N);
