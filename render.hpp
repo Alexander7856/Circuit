@@ -118,7 +118,7 @@ void draw_between(QGraphicsScene& scene, const Circuit& C, int num1, int num2, Q
     // Находит все инцидентые обоим вершинам одновременно рёбра
     for (int i = 0; i < C.adj_list[num1].size(); i++) {
         std::shared_ptr<Element> e = C.edges[C.adj_list[num1][i]];
-        if (e->to == num2) {
+        if (e->from == num1 && e->to == num2) {
             comps.push_back(e);
         }
     }
@@ -133,9 +133,9 @@ void draw_between(QGraphicsScene& scene, const Circuit& C, int num1, int num2, Q
 void connect(QGraphicsScene& scene,Circuit C,std::vector<QPointF> P){
     // Таблица связей, между какими узлами рисовали или нет
     int N = C.getsize();
-    int drawn[C.size][C.size];
-    for(int i = 0; i < C.size;i++){
-        for(int j = 0; j < C.size; j++){
+    int drawn[N][N];
+    for(int i = 0; i < N;i++){
+        for(int j = 0; j < N; j++){
             drawn[i][j] = 0;
         }
     }

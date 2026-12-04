@@ -23,10 +23,41 @@ public:
         int N = edges.size();
         for(int i = 0; i < N; i++){
             int from = edges[i]->from;
+            int to = edges[i]->to;
             int edge = edges[i]->number;
             adj_list[from].push_back(edge);
+            adj_list[to].push_back(edge);
         }
     }
+
+    std::vector<T> get_all_inc(int u){
+        std::vector<T> inc;
+        for(int i = 0; i < adj_list[u].size(); i++){
+            inc.push_back(edges[adj_list[u][i]]);
+        }
+        return inc;
+    }
+
+    std::vector<int> get_all_nbrs(int u){
+        std::vector<int> neighbours;
+        for(int i = 0; i < adj_list[u].size(); i++){
+            neighbours.push_back(edges[adj_list[u][i]]->to);
+            neighbours.push_back(edges[adj_list[u][i]]->from);
+        }
+        return neighbours;
+    }
+
+    std::vector<int> get_to_nbrs(int u){
+        std::vector<int> neighbours;
+        for(int i = 0; i < adj_list[u].size(); i++){
+            int edge_idx = adj_list[u][i];
+            if (edges[edge_idx]->from == u) {
+                neighbours.push_back(edges[edge_idx]->to);
+            }
+        }
+        return neighbours;
+    }
+
     std::vector<std::vector<int>> oriented_BFS(){
         std::vector<int> layers_by_node(size,-1);
         std::queue<int> Q;
@@ -42,15 +73,12 @@ public:
             Q.pop();
             int layer_last = layers_by_node[last];
 
+            for(int v : get_to_nbrs(last)){
 
-            for(int i = 0; i < adj_list[last].size(); i++){
-                int edge_idx = adj_list[last][i];
-                int neighbor = edges[edge_idx]->to;
-
-                if (layers_by_node[neighbor] == -1){
-                    layers_by_node[neighbor] = layer_last + 1;
-                    max_layer = std::max(max_layer, layers_by_node[neighbor]);
-                    Q.push(neighbor);
+                if (layers_by_node[v] == -1){
+                    layers_by_node[v] = layer_last + 1;
+                    max_layer = std::max(max_layer, layers_by_node[v]);
+                    Q.push(v);
                 }
             }
         }
