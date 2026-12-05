@@ -67,9 +67,9 @@ public:
 
         if (size == 0) return {};
 
-        Q.push(0);
+        Q.push(1);
         int max_layer = 0;
-        layers_by_node[0] = 0;
+        layers_by_node[1] = 0;
 
         while(!Q.empty()){
             int last = Q.front();
@@ -78,7 +78,7 @@ public:
 
             for(int v : get_adj(last)){
 
-                if (layers_by_node[v] == -1){
+                if (v != 0 && layers_by_node[v] == -1){
                     layers_by_node[v] = layer_last + 1;
                     max_layer = std::max(max_layer, layers_by_node[v]);
                     Q.push(v);
@@ -86,14 +86,17 @@ public:
             }
         }
 
-        std::vector<std::vector<int>> layers(max_layer+1);
-        for(int i = 0; i < size; i++){
+        int total = max_layer + 1 + 1; // Слой в честь того, что нумерация с нуля и слой в честь земли
+        std::vector<std::vector<int>> layers(total);
+        for(int i = 1; i < size; i++){
             int layer = layers_by_node[i];
             if (layer != -1){
 
                 layers[layer].push_back(i);
             }
+
         }
+        layers[total-1].push_back(0);
 
         return layers;
     }
