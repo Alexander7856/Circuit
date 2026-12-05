@@ -1,3 +1,4 @@
+
 #include "qapplication.h"
 #include "render.hpp"
 #include <iostream>
@@ -35,10 +36,9 @@ int main(int argc, char *argv[])
     std::string text = readFileToString(filepath.toStdString());
     qDebug() << "Текст из файла:" << text;
     int number_nodes = 0;
-    std::vector<std::shared_ptr<Element>> elements = Design_Reader::Parse(text,number_nodes);
-    Circuit C(elements,number_nodes);
-    qDebug() << "Количество элементов:" << elements.size();
-    qDebug() << "Количество узлов:" << number_nodes;
+    auto items = Design_Reader::Parse(text, number_nodes);
+    Circuit C(number_nodes, items);
+
     Design_Renderer<Element> renderer;
     renderer.render(scene,C);
 

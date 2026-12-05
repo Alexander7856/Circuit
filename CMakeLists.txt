@@ -25,7 +25,6 @@ set(PROJECT_SOURCES
     circuit.hpp
     render.hpp
     solver.hpp
-    graph.hpp
 )
 
 if(${QT_VERSION_MAJOR} GREATER_EQUAL 6)

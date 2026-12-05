@@ -17,7 +17,7 @@
 
 // Создаёт сетку из узлов
 std::vector<QPointF> make_grid(QGraphicsScene& scene, Circuit C){
-    auto layers = C.oriented_BFS();
+    auto layers = C.unoriented_BFS();
     std::vector<QPointF> P(C.getsize());
     int M = layers.size();
     for(int i = 0; i < M; i++){
@@ -37,15 +37,14 @@ std::vector<QPointF> make_grid(QGraphicsScene& scene, Circuit C){
     return P;
 }
 // Рисует группу параллельно подключенных элементов между двумя узлами start, end
-QGraphicsItemGroup* create_parallel_group(const Circuit& C,
-                                          std::vector<std::shared_ptr<Element>> comps,
+QGraphicsItemGroup* draw_branch(Branch B,
                                           QPointF start,
                                           QPointF end,
                                           double offset_x = 0.0,
                                           double offset_y = 0.0) {
     QGraphicsItemGroup* group = new QGraphicsItemGroup();
 
-    int n = comps.size();
+    int n = B.edge_.size();
     if (n == 0) return group;
 
     // Параметры отрисовки, элемент вложен в рамку
@@ -81,26 +80,28 @@ QGraphicsItemGroup* create_parallel_group(const Circuit& C,
 
     // Ветки с элементами
     for (int i = 0; i < n; i++) {
-        // Все элементы и провода смещаются на offset
-        double y = offset_y - half_h + i * spacing;
 
-        QGraphicsLineItem* wire1 = new QGraphicsLineItem(length/8.0 + offset_x, y, length/2.0 - box_w/2.0, y);
-        QGraphicsLineItem* wire2 = new QGraphicsLineItem(length/2.0  + box_w/2.0, y, length - length/8.0 + offset_x, y);
-        wire1->setPen(wirePen);
-        wire2->setPen(wirePen);
-        group->addToGroup(wire1);
-        group->addToGroup(wire2);
+            // Все элементы и провода смещаются на offset
+            double y = offset_y - half_h + i * spacing;
 
-        // Элемент, внешний вид определяется типом
-        QGraphicsItemGroup* el = comps[i]->draw(y);
-        el->setPos(length/2.0-box_w/2.0,0);
-        group->addToGroup(el);
+            QGraphicsLineItem* wire1 = new QGraphicsLineItem(length/8.0 + offset_x, y, length/2.0 - box_w/2.0, y);
+            QGraphicsLineItem* wire2 = new QGraphicsLineItem(length/2.0  + box_w/2.0, y, length - length/8.0 + offset_x, y);
+            wire1->setPen(wirePen);
+            wire2->setPen(wirePen);
+            group->addToGroup(wire1);
+            group->addToGroup(wire2);
 
-        // Подпись
-        QGraphicsTextItem* text = new QGraphicsTextItem(QString::fromStdString(comps[i]->name));
-        text->setPos(length/2.0+5, y-box_h/2.0);
-        text->setFlag(QGraphicsItem::ItemIgnoresTransformations, true); // Чтобы не поворачивалась вместе с картинкой
-        group->addToGroup(text);
+            // Элемент, внешний вид определяется типом
+            QGraphicsItemGroup* el = B.edge_[i].el_->draw(y);
+            el->setPos(length/2.0-box_w/2.0,0);
+            group->addToGroup(el);
+
+            // Подпись
+            QGraphicsTextItem* text = new QGraphicsTextItem(QString::fromStdString(B.edge_[i].el_->type_));
+            text->setPos(length/2.0+5, y-box_h/2.0);
+            text->setFlag(QGraphicsItem::ItemIgnoresTransformations, true); // Чтобы не поворачивалась вместе с картинкой
+            group->addToGroup(text);
+
     }
 
     // Теперь поворачиваем на нужный угол
@@ -112,45 +113,38 @@ QGraphicsItemGroup* create_parallel_group(const Circuit& C,
     return group;
 }
 
-// Рисует между парой узлов все компоненты
-void draw_between(QGraphicsScene& scene, const Circuit& C, int num1, int num2, QPointF a, QPointF b,double j, double N) {
-    std::vector<std::shared_ptr<Element>> comps;
-    // Находит все инцидентые обоим вершинам одновременно рёбра
-    for (int i = 0; i < C.adj_list[num1].size(); i++) {
-        std::shared_ptr<Element> e = C.edges[C.adj_list[num1][i]];
-        if (e->from == num1 && e->to == num2) {
-            comps.push_back(e);
+// Рисует все исходящие из узла рёбра
+void draw_adj(QGraphicsScene& scene, Circuit C, int u, std::vector<QPointF> P, std::vector<std::vector<int>>& adj_mat) {
+    std::vector<Branch> Br = C.get_inc(u);
+    QPointF from = P[u];
+
+    int N = Br.size();
+    for(int i = 0; i < N; i++){
+        int v = Br[i].adj_;
+        if (adj_mat[u][v] == 0 && adj_mat[v][u] == 0){
+            QPointF to = P[v];
+            QGraphicsItemGroup* G = draw_branch(Br[i], from, to,30.0,60.0);
+            scene.addItem(G);
+            adj_mat[u][v] = 1;
+            adj_mat[v][u] = 1;
         }
     }
 
-    if (comps.empty()) return;
-
-    QGraphicsItemGroup* G = create_parallel_group(C, comps, a, b,30.0,60.0);
-    scene.addItem(G);
 }
 
 // Соединяет все узлы в цепи компонентами
-void connect(QGraphicsScene& scene,Circuit C,std::vector<QPointF> P){
+void connect(QGraphicsScene& scene, Circuit C, std::vector<QPointF> P){
     // Таблица связей, между какими узлами рисовали или нет
     int N = C.getsize();
-    int drawn[N][N];
+    std::vector<std::vector<int>> adj_mat(N, std::vector<int>(N, 0));
+
     for(int i = 0; i < N;i++){
         for(int j = 0; j < N; j++){
-            drawn[i][j] = 0;
+            adj_mat[i][j] = 0;
         }
     }
-    for (int i = 0; i < C.size; i++){
-        int N = C.adj_list[i].size();
-        for(int j = 0; j < N; j++){
-            int curr = C.adj_list[i][j];
-
-            int neighbour = C.edges[curr]->to;
-            // Нарисовать между парой узлов, если ещё не рисовали
-            if (drawn[i][neighbour] == 0){
-                draw_between(scene,C,i,neighbour,P[i],P[neighbour],(double)j,(double)N);
-                drawn[i][neighbour] = 1;
-            }
-        }
+    for(int i = 0; i < N; i++){
+        draw_adj(scene, C, i, P, adj_mat);
     }
 }
 
