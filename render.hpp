@@ -15,33 +15,61 @@
 #include <QPen>
 #include "circuit.hpp"
 
+
+
 // Создаёт сетку из узлов
 std::vector<QPointF> make_grid(QGraphicsScene& scene, Circuit C){
     auto layers = C.unoriented_BFS();
     std::vector<QPointF> P(C.getsize());
     int M = layers.size();
-    for(int i = 0; i < M; i++){
-        int N = layers[i].size();
-        for(int j = 0; j < N; j++){
-            int x = i * 300;
-            int y = j * 200;
 
-            QPointF p(x, y);
-            P[layers[i][j]] = p;
-            scene.addEllipse(x - 5, y - 5, 10, 10, QPen(Qt::black), QBrush(Qt::black));
-            QGraphicsTextItem* text = new QGraphicsTextItem(QString::number(layers[i][j]));
-            text->setPos(x,y-20);
-            scene.addItem(text);
+
+    std::vector<int> layer_of(C.size);
+    for(int i = 0; i < layers.size(); i++){
+        for (int u : layers[i]){
+            layer_of[u] = i;
         }
     }
+
+    auto barycenter = [&](int u, int prev_layer) -> double {
+        double sum_y = 0.0;
+        int count = 0;
+        for (int v : C.get_adj(u)) {
+            if (layer_of[v] == prev_layer) {
+                sum_y += P[v].y();
+                count++;
+            }
+        }
+        return (count > 0) ? (sum_y / count) : 0.0;
+    };
+
+    for(int i = 0; i < M; i++){
+        if (i > 0){
+            std::sort(layers[i].begin(),layers[i].end(), [&](int a, int b){
+                return barycenter(a,i-1) < barycenter(b, i-1);
+            });
+        }
+        for (int j = 0; j < layers[i].size(); ++j) {
+            int u = layers[i][j];
+            double x = i * 300.0;
+            double y = j * 200.0;
+            P[u] = QPointF(x, y);
+
+            scene.addEllipse(x - 5, y - 5, 10, 10, QPen(Qt::black), QBrush(Qt::black));
+            auto* text = scene.addText(QString::number(u));
+            text->setPos(x, y - 20);
+        }
+    }
+
     return P;
 }
+
 // Рисует группу параллельно подключенных элементов между двумя узлами start, end
 QGraphicsItemGroup* draw_branch(Branch B,
-                                          QPointF start,
-                                          QPointF end,
-                                          double offset_x = 0.0,
-                                          double offset_y = 0.0) {
+                                QPointF start,
+                                QPointF end,
+                                double offset_x = 0.0,
+                                double offset_y = 0.0) {
     QGraphicsItemGroup* group = new QGraphicsItemGroup();
 
     int n = B.edge_.size();

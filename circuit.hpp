@@ -27,13 +27,14 @@ public:
         int getsize() const { return size; }
 
         void add_directed(int u, int v, std::shared_ptr<Element> el, int dir) {
+            //либо находим
             for (Branch& B : adj_list[u]) {
                 if (B.adj_ == v) {
                     B.push_element(std::move(el), dir);
                     return;
                 }
             }
-
+            //либо создаём
             Branch new_branch(v, {});
             new_branch.push_element(std::move(el), dir);
             adj_list[u].push_back(std::move(new_branch));
