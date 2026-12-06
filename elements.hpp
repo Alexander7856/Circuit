@@ -7,7 +7,7 @@
 #include <sstream>
 
 
-enum class ElementType {Battery, Resistor, Capacitor, Lamp};
+enum class ElementType {Battery, Resistor, Source, Capacitor, Lamp};
 
 struct Element{
     ElementType type_;
@@ -44,6 +44,11 @@ struct Resistor : public Element{
     double conductance() const override{
         return 1.0/resistance_;
     }
+};
+
+struct Source : public Element{
+    double current_;
+    Source(int number, double current, std::string name): Element(ElementType::Source,number, name), current_(current) {}
 };
 
 struct Capacitor : public Element{

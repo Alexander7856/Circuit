@@ -17,6 +17,8 @@ std::shared_ptr<Element> Element::createFromSpice(const std::string& name, int n
             return std::make_shared<Capacitor>(number, ch, name);
         case 'L':
             return std::make_shared<Lamp>(number, ch, name);
+        case 'I':
+            return std::make_shared<Source>(number, ch, name);
         // Если не удалось определить элемент, рисует просто прямоугольник как у резистора
         default:
             return std::make_shared<Resistor>(number, ch, name);

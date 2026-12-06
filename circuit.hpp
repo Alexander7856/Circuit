@@ -2,6 +2,7 @@
 #include <vector>
 #include <queue>
 #include <memory>
+#include <set>
 #include <algorithm>
 #include <iostream>
 #include "elements.hpp"
@@ -11,6 +12,7 @@ class Circuit{
 public:
 
     std::vector<std::vector<Branch>> adj_list;
+    std::set<int> sources;
     int size;
 
     int getsize(){
@@ -41,6 +43,9 @@ public:
     }
     //Вспомогательный метод 2
     void add_item(int from, int to, std::shared_ptr<Element> el) {
+        if (el->type_== ElementType::Battery || el->type_== ElementType::Battery){
+            sources.insert(from);
+        }
         add_directed(from, to, el, 1);
         if (from != to) {
             add_directed(to, from, std::move(el), -1);
@@ -68,30 +73,39 @@ public:
         return out;
     }
 
-    std::vector<std::vector<int>> unoriented_BFS(){
+    std::vector<std::vector<int>> oriented_BFS(int& flag){
         std::vector<int> layers_by_node(size,-1);
         std::queue<int> Q;
 
         if (size == 0) return {};
 
-        Q.push(0);
-        int max_layer = 0;
-        layers_by_node[0] = 0;
+        std::set<int> S;
+        for(const int& u : sources){
+            Q.push(u);
+            layers_by_node[u] = 1;
+        }
 
+        int max_layer = 0;
         while(!Q.empty()){
             int last = Q.front();
             Q.pop();
             int layer_last = layers_by_node[last];
 
-            for(int v : get_out(last)){
-
-                if (layers_by_node[v] == -1){
-                    layers_by_node[v] = layer_last + 1;
-                    max_layer = std::max(max_layer, layers_by_node[v]);
-                    Q.push(v);
+            for(Branch B: get_inc(last)){
+                int v = B.adj_;
+                for(DElement D: B.edge_){
+                    if (D.el_->type_ == ElementType::Battery && D.dir_ == -1 || D.el_->type_ == ElementType::Source && D.dir_ == -1){
+                        continue;
+                    }
+                    else if (layers_by_node[v] == -1){
+                        layers_by_node[v] = layer_last + 1;
+                        max_layer = std::max(max_layer, layers_by_node[v]);
+                        Q.push(v);
+                    }
                 }
             }
         }
+        layers_by_node[0] = 0;
 
         int total = max_layer + 1;
         std::vector<std::vector<int>> layers(total);
@@ -100,6 +114,7 @@ public:
             if (layer != -1){
                 layers[layer].push_back(i);
             }
+            else flag = 0;
 
         }
 

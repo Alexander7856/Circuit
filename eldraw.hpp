@@ -77,6 +77,41 @@ QGraphicsItemGroup * draw_lamp(double y){
     return group;
 }
 
+#include <QGraphicsPolygonItem>
+#include <QPolygonF>
+
+QGraphicsItemGroup* draw_current_source(double y, int dir) {
+    const double r = 30.0;
+    const double cx = r;
+    QPen pen(Qt::black, 1);
+    auto* group = new QGraphicsItemGroup;
+
+    auto* circle = new QGraphicsEllipseItem(0, - r, 2 * r, 2 * r);
+    circle->setPen(pen);
+    group->addToGroup(circle);
+
+    const double sgn = dir >= 0 ? 1.0 : -1.0;
+    const double half = 18.0;
+    const double head_len = 10.0;
+    const double head_w = 6.0;
+
+    const QPointF tail(cx - sgn * half, 0);
+    const QPointF tip(cx + sgn * half, 0);
+    const double base_x = tip.x() - sgn * head_len;
+
+    auto* shaft = new QGraphicsLineItem(tail.x(), 0, base_x, 0);
+    shaft->setPen(pen);
+    group->addToGroup(shaft);
+
+    QPolygonF head;
+    head << tip << QPointF(base_x, 0 - head_w) << QPointF(base_x, 0 + head_w);
+    auto* head_item = new QGraphicsPolygonItem(head);
+    head_item->setPen(pen);
+    head_item->setBrush(Qt::black);
+    group->addToGroup(head_item);
+
+    return group;
+}
 
 QGraphicsItemGroup* draw(double y, const DElement& del){
     ElementType type = del.el_->type_;
@@ -85,8 +120,8 @@ QGraphicsItemGroup* draw(double y, const DElement& del){
         case ElementType::Resistor: return draw_resistor(y);
         case ElementType::Capacitor: return draw_capacitor(y);
         case ElementType::Lamp: return draw_lamp(y);
+        case ElementType::Source: return draw_current_source(y, del.dir_);
     }
     return draw_resistor(y);
 }
-
 

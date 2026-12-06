@@ -1,5 +1,6 @@
-
 #include "qapplication.h"
+#include "qgraphicsscene.h"
+#include "qgraphicsview.h"
 #include "render.hpp"
 #include <iostream>
 #include <fstream>

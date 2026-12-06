@@ -17,9 +17,6 @@
 #include "circuit.hpp"
 #include "elements.hpp"
 
-
-
-// Создаёт сетку из узлов
 std::vector<QPointF> make_grid(QGraphicsScene& scene, std::vector<std::vector<int>>& layers, std::vector<int> layer_of, Circuit C){
     std::vector<QPointF> P(C.getsize());
     int M = layers.size();
@@ -142,49 +139,20 @@ QGraphicsItemGroup* draw_branch(Branch B,
     return group;
 }
 
-// Рисует все исходящие из узла рёбра
-//void draw_adj(QGraphicsScene& scene, Circuit C, int u, std::vector<QPointF> P, std::vector<std::vector<int>>& adj_mat) {
-//    std::vector<Branch> Br = C.get_inc(u);
-//    QPointF from = P[u];
-//    int N = Br.size();
-//    auto layers = C.unoriented_BFS();
-
-//    int M = layers.size();
-
-//    std::vector<int> layer_of(C.size);
-//    for(int i = 0; i < M; i++){
-//        for (int u : layers[i]){
-//            layer_of[u] = i;
-//        }
-//    }
-
-//    for(int j = 0; j < M; j++){
-//        for(int i = 0; i < layers[j].size(); i++){
-//            int v = Br[i].adj_;
-//            if (adj_mat[u][v] == 0 && adj_mat[v][u] == 0){
-//                QPointF to = P[v];
-//                double y_offset = i*50.0*((layer_of[i] == 0 && layer_of[v] == M-1) ||
-//                                          (layer_of[v] == 0 && layer_of[i] == M-1)? -1 : 1);
-//                double x_offset = i*15.0;
-//                QGraphicsItemGroup* G = draw_branch(Br[i], from, to, x_offset, y_offset);
-//                scene.addItem(G);
-//                adj_mat[u][v] = 1;
-//                adj_mat[v][u] = 1;
-//            }
-//        }
-//    }
-//}
-
 class Design_Renderer{
 public:
     void render(QGraphicsScene& scene, Circuit C){
-        auto layers = C.unoriented_BFS();
+        int flag = 0;
+        auto layers = C.oriented_BFS(flag);
+        if (flag == 1) return;
         int N = C.getsize();
         int M = layers.size();
 
+        int layer_0 = 0;
         std::vector<int> layer_of(N,0);
         for(int i = 0; i < M; i++){
             for (int u : layers[i]){
+                if (u == 0) layer_0 = i;
                 layer_of[u] = i;
             }
         }
@@ -192,9 +160,9 @@ public:
         std::vector<std::vector<int>> adj_mat(N, std::vector<int>(N, 0));
         std::vector<QPointF> P = make_grid(scene,layers,layer_of, C);
 
-        for(int j = 0; j < layers[0].size(); j++){
+        for(int j = 0; j < layers[layer_0].size(); j++){
 
-            int u = layers[0][j];
+            int u = layers[layer_0][j];
             QPointF from = P[u];
             std::vector<Branch> Br = C.get_inc(u);
             for(int k = 0; k < Br.size(); k++){
@@ -218,17 +186,19 @@ public:
                 int u = layers[i][j];
                 QPointF from = P[u];
                 std::vector<Branch> Br = C.get_inc(u);
+                int count = 0;
                 for(int k = 0; k < Br.size(); k++){
                     int v = Br[k].adj_;
                     QPointF to = P[v];
 
                     if (adj_mat[u][v] == 0 && adj_mat[v][u] == 0){
-                        double y_offset = k*50.0;
-                        double x_offset = k*15.0;
+                        double y_offset = count*50.0;
+                        double x_offset = count*15.0;
                         QGraphicsItemGroup* G = draw_branch(Br[k], from, to, x_offset, y_offset);
                         scene.addItem(G);
                         adj_mat[u][v] = 1;
                         adj_mat[v][u] = 1;
+                        count++;
                     }
                 }
             }
