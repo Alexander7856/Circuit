@@ -184,4 +184,3 @@ public:
         connect(scene,C,P);
     }
 };
-

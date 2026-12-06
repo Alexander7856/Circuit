@@ -18,8 +18,10 @@
 struct Element{
     std::string type_;
     int number_;
-    Element(std::string type, int number): type_(type), number_(number){}
 
+    Element(std::string type, int number): type_(type), number_(number){}
+    virtual double conductance() const { return 0.0; }
+    virtual double current_source() const { return 0.0; }
     virtual ~Element()= default;
     void show(){
         std::cout << type_ << number_ <<  '\n';
@@ -32,7 +34,14 @@ struct Element{
 struct Battery : public Element{
     double voltage_;
     int count = 0;
+
     Battery(int number, double voltage): Element("Battery",number), voltage_(voltage){}
+    double conductance() const override{
+        return 1.0 / 1e-6;
+    }
+    double current_source() const override{
+        return voltage_;
+    }
     QGraphicsItemGroup* draw(double y) override{
         QGraphicsItemGroup* group = new QGraphicsItemGroup;
         double length = 60.0;
@@ -56,6 +65,9 @@ struct Battery : public Element{
 struct Resistor : public Element{
     double resistance_;
     Resistor(int number, double resistance): Element("Resistor",number), resistance_(resistance){}
+    double conductance() const override{
+        return 1.0/resistance_;
+    }
     QGraphicsItemGroup* draw(double y) override{
         QPen wirePen(Qt::black, 1);
         double length = 60.0;
@@ -69,6 +81,7 @@ struct Resistor : public Element{
 
 
 struct Capacitor : public Element{
+
     double capacity_;
     Capacitor(int number, double capacity): Element("Capacitor",number), capacity_(capacity){}
     QGraphicsItemGroup* draw(double y) override{

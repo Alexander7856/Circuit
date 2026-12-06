@@ -10,6 +10,7 @@
 #include "reader.hpp"
 #include <QFileInfo>
 #include <QTextStream>
+#include "solver.hpp"
 
 std::string readFileToString(const std::string& filename) {
     QFile file(QString::fromStdString(filename));
@@ -38,7 +39,12 @@ int main(int argc, char *argv[])
     int number_nodes = 0;
     auto items = Design_Reader::Parse(text, number_nodes);
     Circuit C(number_nodes, items);
+    auto mat = makemat(C);
 
+    std::vector<double> X = Gauss(mat);
+    for (int i = 0; i < X.size(); i++){
+        qDebug() << X[i] << " ";
+    }
     Design_Renderer<Element> renderer;
     renderer.render(scene,C);
 
