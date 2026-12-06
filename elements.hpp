@@ -17,6 +17,7 @@ struct Element{
     Element(ElementType type, int number, std::string name): type_(type), number_(number), name_(name){}
     virtual double conductance() const { return 0.0; }
     virtual double current_source() const { return 0.0; }
+    virtual double voltage() const { return 0.0; }
     virtual ~Element()= default;
     void show(){
         std::cout << name_ << number_ <<  '\n';
@@ -33,7 +34,7 @@ struct Battery : public Element{
     double conductance() const override{
         return 1.0 / 1e-6;
     }
-    double current_source() const override{
+    double voltage() const override{
         return voltage_;
     }
 };
@@ -49,6 +50,9 @@ struct Resistor : public Element{
 struct Source : public Element{
     double current_;
     Source(int number, double current, std::string name): Element(ElementType::Source,number, name), current_(current) {}
+    double current_source() const override{
+        return current_;
+    }
 };
 
 struct Capacitor : public Element{

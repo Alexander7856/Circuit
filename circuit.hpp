@@ -43,7 +43,7 @@ public:
     }
     //Вспомогательный метод 2
     void add_item(int from, int to, std::shared_ptr<Element> el) {
-        if (el->type_== ElementType::Battery || el->type_== ElementType::Battery){
+        if (el->type_== ElementType::Battery || el->type_== ElementType::Source){
             sources.insert(from);
         }
         add_directed(from, to, el, 1);
@@ -85,25 +85,37 @@ public:
             layers_by_node[u] = 1;
         }
 
+//        Q.push(0);
+//        layers_by_node[0] = 1;
+
         int max_layer = 0;
         while(!Q.empty()){
             int last = Q.front();
             Q.pop();
             int layer_last = layers_by_node[last];
 
-            for(Branch B: get_inc(last)){
-                int v = B.adj_;
-                for(DElement D: B.edge_){
-                    if (D.el_->type_ == ElementType::Battery && D.dir_ == -1 || D.el_->type_ == ElementType::Source && D.dir_ == -1){
-                        continue;
-                    }
-                    else if (layers_by_node[v] == -1){
-                        layers_by_node[v] = layer_last + 1;
-                        max_layer = std::max(max_layer, layers_by_node[v]);
-                        Q.push(v);
-                    }
+//            for(Branch B: get_inc(last)){
+//                int v = B.adj_;
+//                for(DElement D: B.edge_){
+//                    if (D.el_->type_ == ElementType::Battery && D.dir_ == -1 || D.el_->type_ == ElementType::Source && D.dir_ == -1){
+//                        continue;
+//                    }
+//                    else if (layers_by_node[v] == -1){
+//                        layers_by_node[v] = layer_last + 1;
+//                        max_layer = std::max(max_layer, layers_by_node[v]);
+//                        Q.push(v);
+//                    }
+//                }
+//            }
+
+            for(int v: get_out(last)){
+                if (layers_by_node[v] == -1){
+                    layers_by_node[v] = layer_last + 1;
+                    max_layer = std::max(max_layer, layers_by_node[v]);
+                    Q.push(v);
                 }
             }
+
         }
         layers_by_node[0] = 0;
 

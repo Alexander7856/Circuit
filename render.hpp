@@ -79,6 +79,47 @@ QGraphicsItemGroup* draw_branch(Branch B,
     double box_w = 30.0 * (length > 0 ? 1 : -1);
     double dy = end.y() - start.y();
 
+    if (std::abs(length) < 1e-5) {
+        // 1. Берем модуль dy, чтобы box_w и координаты всегда были положительными
+        length = std::abs(dy);
+        dlength = length / 4.0;
+        box_w = 30.0; // Принудительно делаем положительным
+
+        for (int i = 0; i < n; i++) {
+            double y = n > 1 ? -half_h + i * (total_height / (n - 1)) : 0.0;
+
+            // Рисуем элементы как обычно, слева направо
+            QPointF l_start(0, y);
+            QPointF l_end(length / 2.0 - box_w, y);
+            QPointF r_start(length, y);
+            QPointF r_end(length / 2.0 + box_w, y);
+
+            group->addToGroup(draw_line(l_start, l_end));
+            group->addToGroup(draw_line(r_start, r_end));
+
+            QPointF el_pos(l_end);
+            QGraphicsItemGroup* el = draw(y, B.edge_[i]);
+            el->setPos(el_pos);
+            group->addToGroup(el);
+
+            // Подпись
+            QGraphicsTextItem* text = new QGraphicsTextItem(QString::fromStdString(B.edge_[i].el_->name_));
+            text->setPos(el_pos);
+            group->addToGroup(text);
+        }
+
+        // 2. Позиционируем и поворачиваем ВСЮ группу целиком, ПОСЛЕ цикла
+        group->setPos(start.x(), start.y());
+
+        // В Qt положительный угол = поворот по часовой стрелке.
+        // Если dy > 0 (узел ниже), поворачиваем на 90 (вниз).
+        // Если dy < 0 (узел выше), поворачиваем на -90 (вверх).
+        group->setRotation(dy > 0 ? 90 : -90);
+
+        return group; // Выходим здесь, после обработки всех элементов
+    }
+
+
     QPointF off_start1(0.0,-offset_y);
     QPointF off_start2(offset_x,-offset_y);
     group->addToGroup(draw_line(off_start1,off_start2));
@@ -170,7 +211,7 @@ public:
                 QPointF to = P[v];
 
                 if (layer_of[v] == M-1 && adj_mat[u][v] == 0 && adj_mat[v][u] == 0){
-                    double y_offset = -k*50.0;
+                    double y_offset = -k*100.0;
                     double x_offset = k*15.0;
                     QGraphicsItemGroup* G = draw_branch(Br[k], from, to, x_offset, y_offset);
                     scene.addItem(G);
@@ -192,7 +233,7 @@ public:
                     QPointF to = P[v];
 
                     if (adj_mat[u][v] == 0 && adj_mat[v][u] == 0){
-                        double y_offset = count*50.0;
+                        double y_offset = count*100.0;
                         double x_offset = count*15.0;
                         QGraphicsItemGroup* G = draw_branch(Br[k], from, to, x_offset, y_offset);
                         scene.addItem(G);

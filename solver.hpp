@@ -20,8 +20,8 @@ std::vector<std::vector<double>> makemat(Circuit C){//makes a broadened matrix
                     if (adj > 0 && adj < N){
                     mat[i-1][adj-1] -= d.el_->conductance();}
 
-                mat[i-1][N-1] += d.el_->current_source()*d.dir_*d.el_->conductance();
-
+                mat[i-1][N-1] += d.el_->voltage()*d.dir_*d.el_->conductance();
+                mat[i-1][N-1] += d.el_->current_source()*d.dir_;
             }
         }
 
