@@ -1,0 +1,91 @@
+#pragma once
+#include <QGraphicsItemGroup>
+#include <QGraphicsRectItem>
+#include <QGraphicsLineItem>
+#include <QGraphicsTextItem>
+#include <QGraphicsEllipseItem>
+#include <QBrush>
+#include <QPointF>
+#include <QPen>
+#include "elements.hpp"
+
+QGraphicsItemGroup * draw_resistor(double y){
+    QPen wirePen(Qt::black, 1);
+    double length = 60.0;
+    QGraphicsItemGroup* group = new QGraphicsItemGroup;
+    QGraphicsRectItem* rect = new QGraphicsRectItem(0,y-15,length,30);
+    rect->setPen(wirePen);
+    group->addToGroup(rect);
+    return group;
+}
+
+QGraphicsItemGroup * draw_battery(double y){
+    QGraphicsItemGroup* group = new QGraphicsItemGroup;
+    double length = 60.0;
+    QPen wirePen(Qt::black, 1);
+    QGraphicsLineItem* pos_end = new QGraphicsLineItem(0,y,length*(3.0/8.0),y);
+    QGraphicsLineItem* neg_end = new QGraphicsLineItem(length*(5.0/8.0),y,length,y);
+    QGraphicsLineItem* pos = new QGraphicsLineItem(length*(5.0/8.0),y-30,length*(5.0/8.0),y+30);
+    QGraphicsLineItem* neg = new QGraphicsLineItem(length*(3.0/8.0),y-15,length*(3.0/8.0),y+15);
+    pos_end->setPen(wirePen);
+    neg_end->setPen(wirePen);
+    pos->setPen(wirePen);
+    neg->setPen(wirePen);
+    group->addToGroup(pos_end);
+    group->addToGroup(neg_end);
+    group->addToGroup(pos);
+    group->addToGroup(neg);
+    return group;
+}
+
+QGraphicsItemGroup * draw_capacitor(double y){
+    double length = 60.0;
+    QPen wirePen(Qt::black, 1);
+    QGraphicsItemGroup* group = new QGraphicsItemGroup;
+    QGraphicsLineItem* pos_end = new QGraphicsLineItem(0,y,length*(1.0/8.0),y);
+    QGraphicsLineItem* neg_end = new QGraphicsLineItem(length*(3.0/8.0),y,length,y);
+    QGraphicsLineItem* pos = new QGraphicsLineItem(length*(1.0/8.0),y-30,length*(1.0/8.0),y+30);
+    QGraphicsLineItem* neg = new QGraphicsLineItem(length*(3.0/8.0),y-30,length*(3.0/8.0),y+30);
+    pos_end->setPen(wirePen);
+    neg_end->setPen(wirePen);
+    pos->setPen(wirePen);
+    neg->setPen(wirePen);
+    group->addToGroup(pos_end);
+    group->addToGroup(neg_end);
+    group->addToGroup(pos);
+    group->addToGroup(neg);
+    return group;
+}
+
+QGraphicsItemGroup * draw_lamp(double y){
+    double radius = 30.0;
+    double intersection_p = radius*(1.0+std::sqrt(2.0))/std::sqrt(2.0);
+    QPen wirePen(Qt::black, 1);
+    QGraphicsItemGroup* group = new QGraphicsItemGroup;
+    QGraphicsEllipseItem* circle = new QGraphicsEllipseItem(0, y - radius, 2*radius, 2*radius);
+    QGraphicsLineItem* diag1 = new QGraphicsLineItem(intersection_p,y + intersection_p-radius, 2*radius-intersection_p,y+ radius-intersection_p);
+    QGraphicsLineItem* diag2 = new QGraphicsLineItem(intersection_p,y+ radius - intersection_p, 2*radius-intersection_p,y+intersection_p-radius);
+
+    circle->setPen(wirePen);
+    diag1->setPen(wirePen);
+    diag2->setPen(wirePen);
+    group->addToGroup(circle);
+    group->addToGroup(diag1);
+    group->addToGroup(diag2);
+
+    return group;
+}
+
+
+QGraphicsItemGroup* draw(double y, const DElement& del){
+    ElementType type = del.el_->type_;
+    switch(type){
+        case ElementType::Battery: return draw_battery(y);
+        case ElementType::Resistor: return draw_resistor(y);
+        case ElementType::Capacitor: return draw_capacitor(y);
+        case ElementType::Lamp: return draw_lamp(y);
+    }
+    return draw_resistor(y);
+}
+
+

@@ -6,7 +6,6 @@
 #include <sstream>
 #include <string>
 #include <QDebug>
-#include "elements.hpp"
 #include "reader.hpp"
 #include <QFileInfo>
 #include <QTextStream>
@@ -45,7 +44,7 @@ int main(int argc, char *argv[])
     for (int i = 0; i < X.size(); i++){
         qDebug() << X[i] << " ";
     }
-    Design_Renderer<Element> renderer;
+    Design_Renderer renderer;
     renderer.render(scene,C);
 
     view.setWindowTitle("Тест отрисовки схемы");

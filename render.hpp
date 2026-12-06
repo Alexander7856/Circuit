@@ -13,7 +13,9 @@
 #include <QBrush>
 #include <QPointF>
 #include <QPen>
+#include "eldraw.hpp"
 #include "circuit.hpp"
+#include "elements.hpp"
 
 
 
@@ -120,12 +122,12 @@ QGraphicsItemGroup* draw_branch(Branch B,
             group->addToGroup(wire2);
 
             // Элемент, внешний вид определяется типом
-            QGraphicsItemGroup* el = B.edge_[i].el_->draw(y);
+            QGraphicsItemGroup* el = draw(y,B.edge_[i]);
             el->setPos(length/2.0-box_w/2.0,0);
             group->addToGroup(el);
 
             // Подпись
-            QGraphicsTextItem* text = new QGraphicsTextItem(QString::fromStdString(B.edge_[i].el_->type_));
+            QGraphicsTextItem* text = new QGraphicsTextItem(QString::fromStdString(B.edge_[i].el_->name_));
             text->setPos(length/2.0+5, y-box_h/2.0);
             text->setFlag(QGraphicsItem::ItemIgnoresTransformations, true); // Чтобы не поворачивалась вместе с картинкой
             group->addToGroup(text);
@@ -176,7 +178,6 @@ void connect(QGraphicsScene& scene, Circuit C, std::vector<QPointF> P){
     }
 }
 
-template<typename T>
 class Design_Renderer{
 public:
     void render(QGraphicsScene& scene, Circuit C){

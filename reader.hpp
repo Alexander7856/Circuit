@@ -10,16 +10,16 @@ std::shared_ptr<Element> Element::createFromSpice(const std::string& name, int n
     char type = name[0];
     switch (type) {
         case 'R':
-            return std::make_shared<Resistor>(number, ch);
+            return std::make_shared<Resistor>(number, ch, name);
         case 'V':
-            return std::make_shared<Battery>(number, ch);
+            return std::make_shared<Battery>(number, ch, name);
         case 'C':
-            return std::make_shared<Capacitor>(number, ch);
+            return std::make_shared<Capacitor>(number, ch, name);
         case 'L':
-            return std::make_shared<Lamp>(number, ch);
+            return std::make_shared<Lamp>(number, ch, name);
         // Если не удалось определить элемент, рисует просто прямоугольник как у резистора
         default:
-            return std::make_shared<Resistor>(number, ch);
+            return std::make_shared<Resistor>(number, ch, name);
     }
 }
 

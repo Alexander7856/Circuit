@@ -15,11 +15,11 @@ std::vector<std::vector<double>> makemat(Circuit C){//makes a broadened matrix
         for(Branch b : Br){  //for each branch
             int adj = b.adj_; //neighbour
             for(DElement d: b.edge_){ //for each multiedge,if any
-                if (d.el_->type_!="Battery"){
+
                     mat[i-1][i-1] += d.el_->conductance();
                     if (adj > 0 && adj < N){
                     mat[i-1][adj-1] -= d.el_->conductance();}
-                }
+
                 mat[i-1][N-1] += d.el_->current_source()*d.dir_*d.el_->conductance();
 
             }
