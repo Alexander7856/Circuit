@@ -19,14 +19,15 @@ QGraphicsItemGroup * draw_resistor(double y){
     return group;
 }
 
-QGraphicsItemGroup * draw_battery(double y){
+QGraphicsItemGroup * draw_battery(double y, int dir){
     QGraphicsItemGroup* group = new QGraphicsItemGroup;
     double length = 60.0;
+    double dlen = length/8.0;
     QPen wirePen(Qt::black, 1);
-    QGraphicsLineItem* pos_end = new QGraphicsLineItem(0,0,length*(3.0/8.0),0);
-    QGraphicsLineItem* neg_end = new QGraphicsLineItem(length*(5.0/8.0),0,length,0);
-    QGraphicsLineItem* pos = new QGraphicsLineItem(length*(5.0/8.0),0-30,length*(5.0/8.0),0+30);
-    QGraphicsLineItem* neg = new QGraphicsLineItem(length*(3.0/8.0),0-15,length*(3.0/8.0),0+15);
+    QGraphicsLineItem* pos_end = new QGraphicsLineItem(0,0,3*dlen,0);
+    QGraphicsLineItem* neg_end = new QGraphicsLineItem(5*dlen,0,length,0);
+    QGraphicsLineItem* pos = new QGraphicsLineItem(dlen*(4-dir),0-30,dlen*(4-dir),0+30);
+    QGraphicsLineItem* neg = new QGraphicsLineItem(dlen*(4+dir),0-15,dlen*(4+dir),0+15);
     pos_end->setPen(wirePen);
     neg_end->setPen(wirePen);
     pos->setPen(wirePen);
@@ -80,7 +81,7 @@ QGraphicsItemGroup * draw_lamp(double y){
 QGraphicsItemGroup* draw(double y, const DElement& del){
     ElementType type = del.el_->type_;
     switch(type){
-        case ElementType::Battery: return draw_battery(y);
+        case ElementType::Battery: return draw_battery(y,del.dir_);
         case ElementType::Resistor: return draw_resistor(y);
         case ElementType::Capacitor: return draw_capacitor(y);
         case ElementType::Lamp: return draw_lamp(y);

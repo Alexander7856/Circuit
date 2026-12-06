@@ -17,15 +17,14 @@ public:
         return size;
     }
 
+    int getsize() const { return size; }
+
     Circuit(int size, const std::vector<Parsed_Item>& items) : size(size) {
         adj_list.resize(size);
         for (const auto& item : items) {
             add_item(item.from, item.to, item.el);
         }
     }
-
-    int getsize() const { return size; }
-
     //Вспомогательный метод 1
     void add_directed(int u, int v, std::shared_ptr<Element> el, int dir) {
         //либо находим
@@ -40,7 +39,6 @@ public:
         new_branch.push_element(std::move(el), dir);
         adj_list[u].push_back(std::move(new_branch));
     }
-
     //Вспомогательный метод 2
     void add_item(int from, int to, std::shared_ptr<Element> el) {
         add_directed(from, to, el, 1);
@@ -48,7 +46,6 @@ public:
             add_directed(to, from, std::move(el), -1);
         }
     }
-
 
     std::vector<Branch> get_inc(int u){
         return adj_list[u];
