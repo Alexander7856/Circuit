@@ -13,7 +13,7 @@ QGraphicsItemGroup * draw_resistor(double y){
     QPen wirePen(Qt::black, 1);
     double length = 60.0;
     QGraphicsItemGroup* group = new QGraphicsItemGroup;
-    QGraphicsRectItem* rect = new QGraphicsRectItem(0,y-15,length,30);
+    QGraphicsRectItem* rect = new QGraphicsRectItem(0,0-15,length,30);
     rect->setPen(wirePen);
     group->addToGroup(rect);
     return group;
@@ -23,10 +23,10 @@ QGraphicsItemGroup * draw_battery(double y){
     QGraphicsItemGroup* group = new QGraphicsItemGroup;
     double length = 60.0;
     QPen wirePen(Qt::black, 1);
-    QGraphicsLineItem* pos_end = new QGraphicsLineItem(0,y,length*(3.0/8.0),y);
-    QGraphicsLineItem* neg_end = new QGraphicsLineItem(length*(5.0/8.0),y,length,y);
-    QGraphicsLineItem* pos = new QGraphicsLineItem(length*(5.0/8.0),y-30,length*(5.0/8.0),y+30);
-    QGraphicsLineItem* neg = new QGraphicsLineItem(length*(3.0/8.0),y-15,length*(3.0/8.0),y+15);
+    QGraphicsLineItem* pos_end = new QGraphicsLineItem(0,0,length*(3.0/8.0),0);
+    QGraphicsLineItem* neg_end = new QGraphicsLineItem(length*(5.0/8.0),0,length,0);
+    QGraphicsLineItem* pos = new QGraphicsLineItem(length*(5.0/8.0),0-30,length*(5.0/8.0),0+30);
+    QGraphicsLineItem* neg = new QGraphicsLineItem(length*(3.0/8.0),0-15,length*(3.0/8.0),0+15);
     pos_end->setPen(wirePen);
     neg_end->setPen(wirePen);
     pos->setPen(wirePen);
@@ -42,10 +42,10 @@ QGraphicsItemGroup * draw_capacitor(double y){
     double length = 60.0;
     QPen wirePen(Qt::black, 1);
     QGraphicsItemGroup* group = new QGraphicsItemGroup;
-    QGraphicsLineItem* pos_end = new QGraphicsLineItem(0,y,length*(1.0/8.0),y);
-    QGraphicsLineItem* neg_end = new QGraphicsLineItem(length*(3.0/8.0),y,length,y);
-    QGraphicsLineItem* pos = new QGraphicsLineItem(length*(1.0/8.0),y-30,length*(1.0/8.0),y+30);
-    QGraphicsLineItem* neg = new QGraphicsLineItem(length*(3.0/8.0),y-30,length*(3.0/8.0),y+30);
+    QGraphicsLineItem* pos_end = new QGraphicsLineItem(0,0,length*(1.0/8.0),0);
+    QGraphicsLineItem* neg_end = new QGraphicsLineItem(length*(3.0/8.0),0,length,0);
+    QGraphicsLineItem* pos = new QGraphicsLineItem(length*(1.0/8.0),0-30,length*(1.0/8.0),0+30);
+    QGraphicsLineItem* neg = new QGraphicsLineItem(length*(3.0/8.0),0-30,length*(3.0/8.0),0+30);
     pos_end->setPen(wirePen);
     neg_end->setPen(wirePen);
     pos->setPen(wirePen);
@@ -62,9 +62,9 @@ QGraphicsItemGroup * draw_lamp(double y){
     double intersection_p = radius*(1.0+std::sqrt(2.0))/std::sqrt(2.0);
     QPen wirePen(Qt::black, 1);
     QGraphicsItemGroup* group = new QGraphicsItemGroup;
-    QGraphicsEllipseItem* circle = new QGraphicsEllipseItem(0, y - radius, 2*radius, 2*radius);
-    QGraphicsLineItem* diag1 = new QGraphicsLineItem(intersection_p,y + intersection_p-radius, 2*radius-intersection_p,y+ radius-intersection_p);
-    QGraphicsLineItem* diag2 = new QGraphicsLineItem(intersection_p,y+ radius - intersection_p, 2*radius-intersection_p,y+intersection_p-radius);
+    QGraphicsEllipseItem* circle = new QGraphicsEllipseItem(0, 0 - radius, 2*radius, 2*radius);
+    QGraphicsLineItem* diag1 = new QGraphicsLineItem(intersection_p,0 + intersection_p-radius, 2*radius-intersection_p,0+ radius-intersection_p);
+    QGraphicsLineItem* diag2 = new QGraphicsLineItem(intersection_p,0+ radius - intersection_p, 2*radius-intersection_p,0+intersection_p-radius);
 
     circle->setPen(wirePen);
     diag1->setPen(wirePen);

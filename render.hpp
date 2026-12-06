@@ -20,18 +20,9 @@
 
 
 // Создаёт сетку из узлов
-std::vector<QPointF> make_grid(QGraphicsScene& scene, Circuit C){
-    auto layers = C.unoriented_BFS();
+std::vector<QPointF> make_grid(QGraphicsScene& scene, std::vector<std::vector<int>>& layers, std::vector<int> layer_of, Circuit C){
     std::vector<QPointF> P(C.getsize());
     int M = layers.size();
-
-
-    std::vector<int> layer_of(C.size);
-    for(int i = 0; i < layers.size(); i++){
-        for (int u : layers[i]){
-            layer_of[u] = i;
-        }
-    }
 
     auto barycenter = [&](int u, int prev_layer) -> double {
         double sum_y = 0.0;
@@ -53,8 +44,8 @@ std::vector<QPointF> make_grid(QGraphicsScene& scene, Circuit C){
         }
         for (int j = 0; j < layers[i].size(); ++j) {
             int u = layers[i][j];
-            double x = i * 300.0;
-            double y = j * 200.0;
+            double x = i * 400.0;
+            double y = j * 300.0;
             P[u] = QPointF(x, y);
 
             scene.addEllipse(x - 5, y - 5, 10, 10, QPen(Qt::black), QBrush(Qt::black));
@@ -64,6 +55,11 @@ std::vector<QPointF> make_grid(QGraphicsScene& scene, Circuit C){
     }
 
     return P;
+}
+
+QGraphicsLineItem* draw_line(QPointF a, QPointF b){
+    QGraphicsLineItem* q = new QGraphicsLineItem(a.x(),a.y(), b.x(),b.y());
+    return q;
 }
 
 // Рисует группу параллельно подключенных элементов между двумя узлами start, end
@@ -77,111 +73,166 @@ QGraphicsItemGroup* draw_branch(Branch B,
     int n = B.edge_.size();
     if (n == 0) return group;
 
-    // Параметры отрисовки, элемент вложен в рамку
     double spacing = 60.0;
-    double box_w = 60.0;
-    double box_h = 30.0;
-    QPen wirePen(Qt::black, 1);
 
     double total_height = (n - 1) * spacing;
     double half_h = total_height / 2.0;
-
-    // Вычисляем длину вектора между start и end
-    double dx = end.x() - start.x();
+    double length =  end.x() - start.x();
+    double dlength = length/4.0;
+    double box_w = 30.0 * (length > 0 ? 1 : -1);
     double dy = end.y() - start.y();
-    double length = std::sqrt(dx*dx + dy*dy);
 
-    // Левая ветка
-    QGraphicsLineItem* left_wire = new QGraphicsLineItem(0, 0, length/8.0 + offset_x, offset_y);
-    QGraphicsLineItem* left_branch = new QGraphicsLineItem(length/8.0 + offset_x, offset_y - half_h, length/8.0 + offset_x, offset_y + half_h);
+    QPointF off_start1(0.0,-offset_y);
+    QPointF off_start2(offset_x,-offset_y);
+    group->addToGroup(draw_line(off_start1,off_start2));
 
-    left_wire->setPen(wirePen);
-    left_branch->setPen(wirePen);
-    group->addToGroup(left_wire);
-    group->addToGroup(left_branch);
+    QPointF l_start(offset_x,0.0);
+    QPointF l_end(dlength, 0.0);
+    group->addToGroup(draw_line(l_start,l_end));
 
-    // Правая ветка
-    QGraphicsLineItem* right_wire = new QGraphicsLineItem(length, 0, length - length/8.0 + offset_x, offset_y);
-    QGraphicsLineItem* right_branch = new QGraphicsLineItem(length - length/8.0 + offset_x, offset_y - half_h, length - length/8.0 + offset_x, offset_y + half_h);
-    right_wire->setPen(wirePen);
-    right_branch->setPen(wirePen);
-    group->addToGroup(right_wire);
-    group->addToGroup(right_branch);
+    QPointF r_start(length-offset_x,0.0);
+    QPointF r_end(dlength*3.0,0.0);
+    group->addToGroup(draw_line(r_start,r_end));
 
-    // Ветки с элементами
+    QPointF l_bus_bot(l_end.x(),-half_h);
+    QPointF l_bus_top(l_end.x(),half_h);
+    group->addToGroup(draw_line(l_bus_bot,l_bus_top));
+
+    QPointF r_bus_bot(r_end.x(),-half_h);
+    QPointF r_bus_top(r_end.x(),half_h);
+    group->addToGroup(draw_line(r_bus_bot,r_bus_top));
+
+    QPointF l_con(offset_x,-offset_y);
+    QPointF r_con(length-offset_x,dy-offset_y);
+
+    group->addToGroup(draw_line(l_start,l_con));
+    group->addToGroup(draw_line(r_start,r_con));
+
+    QPointF off_end1(length,dy-offset_y);
+    QPointF off_end2(length-offset_x,dy-offset_y);
+    group->addToGroup(draw_line(off_end1,off_end2));
+
     for (int i = 0; i < n; i++) {
+            double y = n > 1 ? - half_h + i * (total_height/(n-1)) : 0.0;
+            QPointF l_start(dlength,y);
+            QPointF l_end(length/2.0-box_w,y);
+            QPointF r_start(3*dlength,y);
+            QPointF r_end(length/2.0+box_w,y);
 
-            // Все элементы и провода смещаются на offset
-            double y = offset_y - half_h + i * spacing;
+            group->addToGroup(draw_line(l_start,l_end));
+            group->addToGroup(draw_line(r_start,r_end));
 
-            QGraphicsLineItem* wire1 = new QGraphicsLineItem(length/8.0 + offset_x, y, length/2.0 - box_w/2.0, y);
-            QGraphicsLineItem* wire2 = new QGraphicsLineItem(length/2.0  + box_w/2.0, y, length - length/8.0 + offset_x, y);
-            wire1->setPen(wirePen);
-            wire2->setPen(wirePen);
-            group->addToGroup(wire1);
-            group->addToGroup(wire2);
-
-            // Элемент, внешний вид определяется типом
+           QPointF el_pos(length > 0 ? l_end : r_end);
+//             Элемент, внешний вид определяется типом
             QGraphicsItemGroup* el = draw(y,B.edge_[i]);
-            el->setPos(length/2.0-box_w/2.0,0);
+            el->setPos(el_pos);
             group->addToGroup(el);
 
             // Подпись
             QGraphicsTextItem* text = new QGraphicsTextItem(QString::fromStdString(B.edge_[i].el_->name_));
-            text->setPos(length/2.0+5, y-box_h/2.0);
-            text->setFlag(QGraphicsItem::ItemIgnoresTransformations, true); // Чтобы не поворачивалась вместе с картинкой
+            text->setPos(el_pos);
             group->addToGroup(text);
 
     }
 
-    // Теперь поворачиваем на нужный угол
-    group->setPos(start);
+    QPointF pos(start.x(),start.y() + offset_y);
 
-    double angle = std::atan2(dy, dx) * 180.0 / M_PI;
-    group->setRotation(angle);
+    group->setPos(pos);
 
     return group;
 }
 
 // Рисует все исходящие из узла рёбра
-void draw_adj(QGraphicsScene& scene, Circuit C, int u, std::vector<QPointF> P, std::vector<std::vector<int>>& adj_mat) {
-    std::vector<Branch> Br = C.get_inc(u);
-    QPointF from = P[u];
+//void draw_adj(QGraphicsScene& scene, Circuit C, int u, std::vector<QPointF> P, std::vector<std::vector<int>>& adj_mat) {
+//    std::vector<Branch> Br = C.get_inc(u);
+//    QPointF from = P[u];
+//    int N = Br.size();
+//    auto layers = C.unoriented_BFS();
 
-    int N = Br.size();
-    for(int i = 0; i < N; i++){
-        int v = Br[i].adj_;
-        if (adj_mat[u][v] == 0 && adj_mat[v][u] == 0){
-            QPointF to = P[v];
-            QGraphicsItemGroup* G = draw_branch(Br[i], from, to,30.0,60.0);
-            scene.addItem(G);
-            adj_mat[u][v] = 1;
-            adj_mat[v][u] = 1;
-        }
-    }
+//    int M = layers.size();
 
-}
+//    std::vector<int> layer_of(C.size);
+//    for(int i = 0; i < M; i++){
+//        for (int u : layers[i]){
+//            layer_of[u] = i;
+//        }
+//    }
 
-// Соединяет все узлы в цепи компонентами
-void connect(QGraphicsScene& scene, Circuit C, std::vector<QPointF> P){
-    // Таблица связей, между какими узлами рисовали или нет
-    int N = C.getsize();
-    std::vector<std::vector<int>> adj_mat(N, std::vector<int>(N, 0));
-
-    for(int i = 0; i < N;i++){
-        for(int j = 0; j < N; j++){
-            adj_mat[i][j] = 0;
-        }
-    }
-    for(int i = 0; i < N; i++){
-        draw_adj(scene, C, i, P, adj_mat);
-    }
-}
+//    for(int j = 0; j < M; j++){
+//        for(int i = 0; i < layers[j].size(); i++){
+//            int v = Br[i].adj_;
+//            if (adj_mat[u][v] == 0 && adj_mat[v][u] == 0){
+//                QPointF to = P[v];
+//                double y_offset = i*50.0*((layer_of[i] == 0 && layer_of[v] == M-1) ||
+//                                          (layer_of[v] == 0 && layer_of[i] == M-1)? -1 : 1);
+//                double x_offset = i*15.0;
+//                QGraphicsItemGroup* G = draw_branch(Br[i], from, to, x_offset, y_offset);
+//                scene.addItem(G);
+//                adj_mat[u][v] = 1;
+//                adj_mat[v][u] = 1;
+//            }
+//        }
+//    }
+//}
 
 class Design_Renderer{
 public:
     void render(QGraphicsScene& scene, Circuit C){
-        std::vector<QPointF> P = make_grid(scene,C);
-        connect(scene,C,P);
+        auto layers = C.unoriented_BFS();
+        int N = C.getsize();
+        int M = layers.size();
+
+        std::vector<int> layer_of(N,0);
+        for(int i = 0; i < M; i++){
+            for (int u : layers[i]){
+                layer_of[u] = i;
+            }
+        }
+
+        std::vector<std::vector<int>> adj_mat(N, std::vector<int>(N, 0));
+        std::vector<QPointF> P = make_grid(scene,layers,layer_of, C);
+
+        for(int j = 0; j < layers[0].size(); j++){
+
+            int u = layers[0][j];
+            QPointF from = P[u];
+            std::vector<Branch> Br = C.get_inc(u);
+            for(int k = 0; k < Br.size(); k++){
+                int v = Br[k].adj_;
+                QPointF to = P[v];
+
+                if (layer_of[v] == M-1 && adj_mat[u][v] == 0 && adj_mat[v][u] == 0){
+                    double y_offset = -k*50.0;
+                    double x_offset = k*15.0;
+                    QGraphicsItemGroup* G = draw_branch(Br[k], from, to, x_offset, y_offset);
+                    scene.addItem(G);
+                    adj_mat[u][v] = 1;
+                    adj_mat[v][u] = 1;
+                }
+            }
+        }
+
+        for(int i = 0; i < M; i++){
+            for(int j = 0; j < layers[i].size(); j++){
+
+                int u = layers[i][j];
+                QPointF from = P[u];
+                std::vector<Branch> Br = C.get_inc(u);
+                for(int k = 0; k < Br.size(); k++){
+                    int v = Br[k].adj_;
+                    QPointF to = P[v];
+
+                    if (adj_mat[u][v] == 0 && adj_mat[v][u] == 0){
+                        double y_offset = k*50.0;
+                        double x_offset = k*15.0;
+                        QGraphicsItemGroup* G = draw_branch(Br[k], from, to, x_offset, y_offset);
+                        scene.addItem(G);
+                        adj_mat[u][v] = 1;
+                        adj_mat[v][u] = 1;
+                    }
+                }
+            }
+        }
+
     }
 };
