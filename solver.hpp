@@ -2,33 +2,87 @@
 #include <iostream>
 #include <array>
 #include <vector>
-#include "circuit.hpp"
+#include "reader.hpp"
 #include <cassert>
 #include "elements.hpp"
+#include <QDebug>
+#include <QString>
 
-std::vector<std::vector<double>> makemat(Circuit C){//makes a broadened matrix
-    int N = C.getsize();
-    //N-1 equations for all nodes except ground
-    std::vector<std::vector<double>> mat(N-1,std::vector<double>(N,0.0));
-    for (int i = 1; i < N; i++){ //for each node except ground
-        std::vector<Branch> Br = C.get_inc(i); //all incident branches
-        for(Branch b : Br){  //for each branch
-            int adj = b.adj_; //neighbour
-            for(DElement d: b.edge_){ //for each multiedge,if any
 
-                    mat[i-1][i-1] += d.el_->conductance();
-                    if (adj > 0 && adj < N){
-                        mat[i-1][adj-1] -= d.el_->conductance();
-                        mat[adj-1][i-1] -= d.el_->conductance();
-                    }
-
-                mat[i-1][N-1] += d.el_->voltage()*d.dir_*d.el_->conductance();
-                mat[i-1][N-1] += d.el_->current_source()*d.dir_;
-            }
+void printMatrixQDebug(const std::vector<std::vector<double>>& mat) {
+    for (size_t i = 0; i < mat.size(); ++i) {
+        QString rowStr = "[ ";
+        for (size_t j = 0; j < mat[i].size(); ++j) {
+            rowStr += QString("%1 ").arg(mat[i][j], 10, 'f', 4);
         }
+        rowStr += "]";
 
+        qDebug().noquote() << rowStr;
     }
-    return mat;
+}
+
+
+// Реализация модифицированного узлового анализа
+std::vector<std::vector<double>> makemat(std::vector<Parsed_Item> items,int circuit_size){
+    int N = circuit_size;
+
+    //Подсчёт всех источников ЭДС
+    int M = 0;
+    for (const auto& item : items) {
+        if (item.el->type_ == ElementType::Battery) M++;
+    }
+
+    int size = N + M;
+    std::vector<std::vector<double>> A(size, std::vector<double>(size+1, 0.0));
+    std::vector<double> b(size, 0.0);
+
+    int voltage_source_idx = N;
+
+    for (const auto& item : items) {
+        int u = item.from;
+        int v = item.to;
+
+        // Если на элементе сопротивление, добавляем проводимости
+        if (item.el->type_ == ElementType::Resistor) {
+            double y = 1.0 / std::static_pointer_cast<Resistor>(item.el)->resistance_;
+            A[u][u] += y;
+            A[v][v] += y;
+            A[u][v] -= y;
+            A[v][u] -= y;
+        }
+        // Минус для узла из которого вытекает, плюс для того, в который втекает. Вместе с
+        // предыдущим действием, это просто закон Ома
+        else if (item.el->type_ == ElementType::Source) {
+            double I = std::static_pointer_cast<Source>(item.el)->current_;
+
+            b[u] -= I;
+            b[v] += I;
+        }
+        // У батареи нет сопротивления, закон Ома не применим, второе правило Кирхгофа не выписать.
+        // Однако, если u и v связаны через батарею, для них выполнено phi_u - phi_v = ЭДС батареи
+        // При том неизвестными, которые умножаются на эти элементы матрицы, уже являются токи между u и v
+        else if (item.el->type_ == ElementType::Battery) {
+            double E = std::static_pointer_cast<Battery>(item.el)->voltage_;
+            A[u][voltage_source_idx] += 1.0;
+            A[v][voltage_source_idx] -= 1.0;
+
+            A[voltage_source_idx][u] += 1.0;
+            A[voltage_source_idx][v] -= 1.0;
+            b[voltage_source_idx] = E;
+
+            voltage_source_idx++;
+        }
+    }
+    // Землю обнуляем, т.е. оставим элемент при ней единицей, остальные и справа - ноль
+    int ground = 0;
+    for (int j = 0; j < size; ++j) A[ground][j] = 0.0;
+    for (int i = 0; i < size; ++i) A[i][ground] = 0.0;
+    A[ground][ground] = 1.0;
+    b[ground] = 0.0;
+    for(int i = 0; i < size; i++){
+        A[i][size] = b[i];
+    }
+    return A;
 }
 
 void swap_lines(std::vector<std::vector<double>> &mat, int i, int j){
@@ -62,7 +116,7 @@ std::vector<double> Gauss(std::vector<std::vector<double>> &mat){
         int k = find_nonzero(mat,i);
 
         if (k == -1){
-            std::cout << "singular matrix!" << '\n';
+            qDebug() << "singular matrix!" << '\n';
             return X;
         }
 
