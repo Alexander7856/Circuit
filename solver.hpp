@@ -113,13 +113,11 @@ void subtract_line(std::vector<std::vector<double>> &mat, int i, int j, double c
 void demo_result(const std::vector<double>& X, int N, int M) {
     qDebug() << "Потенциалы на узлах:";
     for (int i = 0; i < N; ++i) {
-        // %1 — индекс, %2 — потенциал
         QString rowStr = QString("V%1 = %2 В").arg(i).arg(X[i], 0, 'f', 6);
         qDebug().noquote() << rowStr;
     }
     qDebug() << "Токи на источниках:";
     for (int i = 0; i < M; ++i) {
-        // %1 — индекс, %2 — потенциал
         QString rowStr = QString("I%1 = %2 A").arg(i).arg(X[i], 0, 'f', 6);
         qDebug().noquote() << rowStr;
     }
