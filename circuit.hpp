@@ -72,10 +72,13 @@ public:
         if (size == 0) return {};
 
         std::set<int> S;
-        for(const int& u : sources){
-            Q.push(u);
-            layers_by_node[u] = 1;
-        }
+//        for(const int& u : sources){
+//            Q.push(u);
+//            layers_by_node[u] = 1;
+//        }
+
+        Q.push(1);
+        layers_by_node[1] = 1;
 
         int max_layer = 0;
         while(!Q.empty()){

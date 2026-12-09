@@ -36,15 +36,15 @@ int main(int argc, char *argv[])
 
     std::string text = readFileToString(filepath.toStdString());
     qDebug() << "Текст из файла:" << text;
-    int number_nodes = 0;
+    int number_nodes, number_sources = 0;
     auto items = Design_Reader::Parse(text, number_nodes);
     Circuit C(number_nodes, items);
+    number_sources = count_sources(items);
+
     auto mat = makemat(items,C.getsize());
 
     std::vector<double> X = Gauss(mat);
-    for (int i = 0; i < X.size(); i++){
-        qDebug() << X[i] << " ";
-    }
+    demo_result(X,number_nodes,number_sources);
     Design_Renderer renderer;
     renderer.render(scene,C);
 

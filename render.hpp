@@ -41,7 +41,7 @@ std::vector<QPointF> make_grid(QGraphicsScene& scene, std::vector<std::vector<in
         }
         for (int j = 0; j < layers[i].size(); ++j) {
             int u = layers[i][j];
-            double x = i * 400.0;
+            double x = i * 300.0;
             double y = j * 300.0;
             P[u] = QPointF(x, y);
 
@@ -59,12 +59,11 @@ QGraphicsLineItem* draw_line(QPointF a, QPointF b){
     return q;
 }
 
-// Рисует группу параллельно подключенных элементов между двумя узлами start, end
-QGraphicsItemGroup* draw_branch(Branch B,
-                                QPointF start,
-                                QPointF end,
-                                double offset_x = 0.0,
-                                double offset_y = 0.0) {
+// Рисует для двух точек на одном уровне
+QGraphicsItemGroup* draw_branch_help(Branch B,
+                                     double dx,
+                                     double offset_x = 0.0,
+                                     double offset_y = 0.0){
     QGraphicsItemGroup* group = new QGraphicsItemGroup();
 
     int n = B.edge_.size();
@@ -74,107 +73,97 @@ QGraphicsItemGroup* draw_branch(Branch B,
 
     double total_height = (n - 1) * spacing;
     double half_h = total_height / 2.0;
-    double length =  end.x() - start.x();
+
+    double length = std::abs(dx);
     double dlength = length/4.0;
-    double box_w = 30.0 * (length > 0 ? 1 : -1);
-    double dy = end.y() - start.y();
+    double box_w = 30.0;
 
-    if (std::abs(length) < 1e-5) {
-        // 1. Берем модуль dy, чтобы box_w и координаты всегда были положительными
-        length = std::abs(dy);
-        dlength = length / 4.0;
-        box_w = 30.0; // Принудительно делаем положительным
-
-        for (int i = 0; i < n; i++) {
-            double y = n > 1 ? -half_h + i * (total_height / (n - 1)) : 0.0;
-
-            // Рисуем элементы как обычно, слева направо
-            QPointF l_start(0, y);
-            QPointF l_end(length / 2.0 - box_w, y);
-            QPointF r_start(length, y);
-            QPointF r_end(length / 2.0 + box_w, y);
-
-            group->addToGroup(draw_line(l_start, l_end));
-            group->addToGroup(draw_line(r_start, r_end));
-
-            QPointF el_pos(l_end);
-            QGraphicsItemGroup* el = draw(y, B.edge_[i]);
-            el->setPos(el_pos);
-            group->addToGroup(el);
-
-            // Подпись
-            QGraphicsTextItem* text = new QGraphicsTextItem(QString::fromStdString(B.edge_[i].el_->name_));
-            text->setPos(el_pos);
-            group->addToGroup(text);
-        }
-
-        // 2. Позиционируем и поворачиваем ВСЮ группу целиком, ПОСЛЕ цикла
-        group->setPos(start.x(), start.y());
-
-        // В Qt положительный угол = поворот по часовой стрелке.
-        // Если dy > 0 (узел ниже), поворачиваем на 90 (вниз).
-        // Если dy < 0 (узел выше), поворачиваем на -90 (вверх).
-        group->setRotation(dy > 0 ? 90 : -90);
-
-        return group; // Выходим здесь, после обработки всех элементов
-    }
-
-
-    QPointF off_start1(0.0,-offset_y);
-    QPointF off_start2(offset_x,-offset_y);
+    QPointF off_start1(0.0,0.0);
+    QPointF off_start2(offset_x,0.0);
     group->addToGroup(draw_line(off_start1,off_start2));
 
     QPointF l_start(offset_x,0.0);
-    QPointF l_end(dlength, 0.0);
+    QPointF l_end(offset_x, offset_y);
     group->addToGroup(draw_line(l_start,l_end));
 
-    QPointF r_start(length-offset_x,0.0);
-    QPointF r_end(dlength*3.0,0.0);
-    group->addToGroup(draw_line(r_start,r_end));
+    QPointF ll_start(offset_x,offset_y);
+    QPointF ll_end(dlength, offset_y);
+    group->addToGroup(draw_line(ll_start,ll_end));
 
-    QPointF l_bus_bot(l_end.x(),-half_h);
-    QPointF l_bus_top(l_end.x(),half_h);
+
+    QPointF rr_start(dlength*3,offset_y);
+    QPointF rr_end(length-offset_x,offset_y);
+    group->addToGroup(draw_line(rr_start,rr_end));
+
+    QPointF l_bus_bot(ll_end.x(),-half_h + offset_y);
+    QPointF l_bus_top(ll_end.x(),half_h+offset_y);
     group->addToGroup(draw_line(l_bus_bot,l_bus_top));
 
-    QPointF r_bus_bot(r_end.x(),-half_h);
-    QPointF r_bus_top(r_end.x(),half_h);
+    QPointF r_bus_bot(rr_start.x(),-half_h+offset_y);
+    QPointF r_bus_top(rr_start.x(),half_h+offset_y);
     group->addToGroup(draw_line(r_bus_bot,r_bus_top));
 
-    QPointF l_con(offset_x,-offset_y);
-    QPointF r_con(length-offset_x,dy-offset_y);
-
-    group->addToGroup(draw_line(l_start,l_con));
-    group->addToGroup(draw_line(r_start,r_con));
-
-    QPointF off_end1(length,dy-offset_y);
-    QPointF off_end2(length-offset_x,dy-offset_y);
-    group->addToGroup(draw_line(off_end1,off_end2));
-
     for (int i = 0; i < n; i++) {
-            double y = n > 1 ? - half_h + i * (total_height/(n-1)) : 0.0;
-            QPointF l_start(dlength,y);
-            QPointF l_end(length/2.0-box_w,y);
-            QPointF r_start(3*dlength,y);
-            QPointF r_end(length/2.0+box_w,y);
+        double y = n > 1 ? - half_h + i * (total_height/(n-1)) : 0.0;
+        y += offset_y;
+        QPointF l_start(dlength,y);
+        QPointF l_end(length/2.0-box_w,y);
+        QPointF r_start(dlength*3.0,y);
+        QPointF r_end(length/2.0+box_w,y);
 
-            group->addToGroup(draw_line(l_start,l_end));
-            group->addToGroup(draw_line(r_start,r_end));
+        group->addToGroup(draw_line(l_start,l_end));
+        group->addToGroup(draw_line(r_start,r_end));
 
-           QPointF el_pos(length > 0 ? l_end : r_end);
-//             Элемент, внешний вид определяется типом
-            QGraphicsItemGroup* el = draw(y,B.edge_[i]);
-            el->setPos(el_pos);
-            group->addToGroup(el);
+        QPointF el_pos(length > 0 ? l_end : r_end);
+        QGraphicsItemGroup* el = draw(y,B.edge_[i]);
+        el->setPos(el_pos);
+        group->addToGroup(el);
 
-            // Подпись
-            QGraphicsTextItem* text = new QGraphicsTextItem(QString::fromStdString(B.edge_[i].el_->name_));
-            text->setPos(el_pos);
-            group->addToGroup(text);
+        QGraphicsTextItem* text = new QGraphicsTextItem(QString::fromStdString(B.edge_[i].el_->name_));
+        text->setPos(el_pos.x(),el_pos.y()+15.0);
+        group->addToGroup(text);
 
     }
 
-    QPointF pos(start.x(),start.y() + offset_y);
+    return group;
+}
 
+
+// Рисует группу параллельно подключенных элементов между двумя узлами start, end
+QGraphicsItemGroup* draw_branch(Branch B,
+                                QPointF start,
+                                QPointF end,
+                                double offset_x = 0.0,
+                                double offset_y = 0.0) {
+
+    //рисует, но не до конца ветку длины dx
+    double dx = end.x()- start.x();
+    double dy = end.y() - start.y();
+
+
+    double length = std::abs(dx) < 1e-5 ? std::abs(dy) : std::abs(dx);
+
+    QGraphicsItemGroup* group = draw_branch_help(B,length,offset_x,offset_y);
+
+    double dlength = length/4.0;
+    QPointF pos(start.x(),start.y());
+    if (std::abs(dx) < 1e-5) {
+        group->setRotation(dy > 0 ? 90 : -90);
+        QPointF r_1(-offset_y,dy-offset_x);
+        QPointF r_2(0.0,dy-offset_x);
+        group->addToGroup(draw_line(r_1,r_2));
+        QPointF rr_2(0.0,dy);
+        group->addToGroup(draw_line(rr_2,r_2));
+        group->setPos(pos);
+
+        return group;
+    }
+
+    QPointF r_1(length-offset_x,offset_y);
+    QPointF r_2(length-offset_x,dy);
+    group->addToGroup(draw_line(r_1,r_2));
+    QPointF rr_2(length,dy);
+    group->addToGroup(draw_line(rr_2,r_2));
     group->setPos(pos);
 
     return group;
@@ -210,7 +199,7 @@ public:
                 int v = Br[k].adj_;
                 QPointF to = P[v];
 
-                if (layer_of[v] == M-1 && adj_mat[u][v] == 0 && adj_mat[v][u] == 0){
+                if (adj_mat[u][v] == 0 && adj_mat[v][u] == 0){
                     double y_offset = -k*100.0;
                     double x_offset = k*15.0;
                     QGraphicsItemGroup* G = draw_branch(Br[k], from, to, x_offset, y_offset);
@@ -228,19 +217,21 @@ public:
                 QPointF from = P[u];
                 std::vector<Branch> Br = C.get_inc(u);
                 int count = 0;
+                double y_offset = 0;
                 for(int k = 0; k < Br.size(); k++){
                     int v = Br[k].adj_;
                     QPointF to = P[v];
+                    int spacing = Br[k].edge_.size()*70.0;
 
                     if (adj_mat[u][v] == 0 && adj_mat[v][u] == 0){
-                        double y_offset = count*100.0;
-                        double x_offset = count*15.0;
+                        double x_offset = count*10.0;
                         QGraphicsItemGroup* G = draw_branch(Br[k], from, to, x_offset, y_offset);
                         scene.addItem(G);
                         adj_mat[u][v] = 1;
                         adj_mat[v][u] = 1;
-                        count++;
+                        y_offset += spacing;
                     }
+
                 }
             }
         }

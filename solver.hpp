@@ -22,15 +22,20 @@ void printMatrixQDebug(const std::vector<std::vector<double>>& mat) {
 }
 
 
+int count_sources(std::vector<Parsed_Item> items){
+    int M = 0;
+    for (const auto& item : items) {
+        if (item.el->type_ == ElementType::Battery) M++;
+    }
+    return M;
+}
+
 // Реализация модифицированного узлового анализа
 std::vector<std::vector<double>> makemat(std::vector<Parsed_Item> items,int circuit_size){
     int N = circuit_size;
 
     //Подсчёт всех источников ЭДС
-    int M = 0;
-    for (const auto& item : items) {
-        if (item.el->type_ == ElementType::Battery) M++;
-    }
+    int M = count_sources(items);
 
     int size = N + M;
     std::vector<std::vector<double>> A(size, std::vector<double>(size+1, 0.0));
@@ -68,7 +73,7 @@ std::vector<std::vector<double>> makemat(std::vector<Parsed_Item> items,int circ
 
             A[voltage_source_idx][u] += 1.0;
             A[voltage_source_idx][v] -= 1.0;
-            b[voltage_source_idx] = E;
+            b[voltage_source_idx] += E;
 
             voltage_source_idx++;
         }
@@ -105,6 +110,20 @@ void subtract_line(std::vector<std::vector<double>> &mat, int i, int j, double c
     }
 }
 
+void demo_result(const std::vector<double>& X, int N, int M) {
+    qDebug() << "Потенциалы на узлах:";
+    for (int i = 0; i < N; ++i) {
+        // %1 — индекс, %2 — потенциал
+        QString rowStr = QString("V%1 = %2 В").arg(i).arg(X[i], 0, 'f', 6);
+        qDebug().noquote() << rowStr;
+    }
+    qDebug() << "Токи на источниках:";
+    for (int i = 0; i < M; ++i) {
+        // %1 — индекс, %2 — потенциал
+        QString rowStr = QString("I%1 = %2 A").arg(i).arg(X[i], 0, 'f', 6);
+        qDebug().noquote() << rowStr;
+    }
+}
 
 std::vector<double> Gauss(std::vector<std::vector<double>> &mat){
     if (mat.empty() || mat[0].empty()) {
