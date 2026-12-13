@@ -9,12 +9,12 @@
 #include "reader.hpp"
 
 class Circuit{
-public:
 
     std::vector<std::vector<Branch>> adj_list;
-    std::set<int> sources;
+    int main_source = 0;
     int size;
 
+public:
     int getsize(){
         return size;
     }
@@ -28,8 +28,9 @@ public:
         }
     }
     //Вспомогательный метод 1
-    void add_directed(int u, int v, std::shared_ptr<Element> el, int dir) {
+    void add_directed(int u, int v, const std::shared_ptr<Element>& el, int dir)  {
         //либо находим
+        if (main_source == 0 && el->type_ == ElementType::Battery) main_source = u;
         for (Branch& B : adj_list[u]) {
             if (B.adj_ == v) {
                 B.push_element(std::move(el), dir);
@@ -42,21 +43,19 @@ public:
         adj_list[u].push_back(std::move(new_branch));
     }
     //Вспомогательный метод 2
-    void add_item(int from, int to, std::shared_ptr<Element> el) {
-        if (el->type_== ElementType::Battery || el->type_== ElementType::Source){
-            sources.insert(from);
-        }
+    void add_item(int from, int to, const std::shared_ptr<Element>& el) {
+
         add_directed(from, to, el, 1);
         if (from != to) {
             add_directed(to, from, std::move(el), -1);
         }
     }
 
-    std::vector<Branch> get_inc(int u){
+    std::vector<Branch> get_inc(int u) const{
         return adj_list[u];
     }
 
-    std::vector<int> get_adj(int u){
+    std::vector<int> get_adj(int u) const{
         std::vector<int> adj;
         for(int i = 0; i < adj_list[u].size(); i++){
             Branch B = adj_list[u][i];
@@ -65,15 +64,14 @@ public:
         return adj;
     }
 
-    std::vector<std::vector<int>> oriented_BFS(int& flag){
+    std::vector<std::vector<int>> oriented_BFS() const{
         std::vector<int> layers_by_node(size,-1);
         std::queue<int> Q;
 
         if (size == 0) return {};
 
-        std::set<int> S;
-        Q.push(1);
-        layers_by_node[1] = 1;
+        Q.push(main_source);
+        layers_by_node[main_source] = 1;
 
         int max_layer = 0;
         while(!Q.empty()){
@@ -84,6 +82,7 @@ public:
             for(Branch B: get_inc(last)){
                 int v = B.adj_;
                 for(DElement D: B.edge_){
+                    // Если элемент направленный, то не идём против тока
                     if (D.el_->type_ == ElementType::Battery && D.dir_ == -1 || D.el_->type_ == ElementType::Source && D.dir_ == -1){
                         continue;
                     }
@@ -104,8 +103,6 @@ public:
             if (layer != -1){
                 layers[layer].push_back(i);
             }
-            else flag = 0;
-
         }
 
         return layers;

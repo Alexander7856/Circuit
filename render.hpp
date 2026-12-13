@@ -17,7 +17,7 @@
 #include "circuit.hpp"
 #include "elements.hpp"
 
-std::vector<QPointF> make_grid(QGraphicsScene& scene, std::vector<std::vector<int>>& layers, std::vector<int> layer_of, Circuit C){
+std::vector<QPointF> make_grid(QGraphicsScene& scene, std::vector<std::vector<int>>& layers, std::vector<int> layer_of,const Circuit& C){
     std::vector<QPointF> P(C.getsize());
     int M = layers.size();
 
@@ -60,7 +60,7 @@ QGraphicsLineItem* draw_line(QPointF a, QPointF b){
 }
 
 // Рисует для двух точек на одном уровне
-QGraphicsItemGroup* draw_branch_help(Branch B,
+QGraphicsItemGroup* draw_branch_help(const Branch &B,
                                      double dx,
                                      double offset_x = 0.0,
                                      double offset_y = 0.0){
@@ -117,10 +117,14 @@ QGraphicsItemGroup* draw_branch_help(Branch B,
         QPointF el_pos(length > 0 ? l_end : r_end);
         QGraphicsItemGroup* el = draw(y,B.edge_[i]);
         el->setPos(el_pos);
+        el->setZValue(1);
         group->addToGroup(el);
 
         QGraphicsTextItem* text = new QGraphicsTextItem(QString::fromStdString(B.edge_[i].el_->name_));
-        text->setPos(el_pos.x(),el_pos.y()+15.0);
+        text->setZValue(2);
+        text->setPos(el_pos.x() - 13.0,el_pos.y()+13.0);
+        QFont font("Arial",12);
+        text->setFont(font);
         group->addToGroup(text);
 
     }
@@ -130,7 +134,7 @@ QGraphicsItemGroup* draw_branch_help(Branch B,
 
 
 // Рисует группу параллельно подключенных элементов между двумя узлами start, end
-QGraphicsItemGroup* draw_branch(Branch B,
+QGraphicsItemGroup* draw_branch(const Branch& B,
                                 QPointF start,
                                 QPointF end,
                                 double offset_x = 0.0,
@@ -171,10 +175,10 @@ QGraphicsItemGroup* draw_branch(Branch B,
 
 class Design_Renderer{
 public:
-    void render(QGraphicsScene& scene, Circuit C){
-        int flag = 0;
-        auto layers = C.oriented_BFS(flag);
-        if (flag == 1) return;
+    void render(QGraphicsScene& scene, const Circuit& C){
+
+        auto layers = C.oriented_BFS();
+
         int N = C.getsize();
         int M = layers.size();
 

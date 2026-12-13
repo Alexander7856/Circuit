@@ -22,16 +22,16 @@ void printMatrixQDebug(const std::vector<std::vector<double>>& mat) {
 }
 
 
-int count_sources(std::vector<Parsed_Item> items){
+int count_sources(const std::vector<Parsed_Item>& items){
     int M = 0;
     for (const auto& item : items) {
-        if (item.el->type_ == ElementType::Battery) M++;
+        if (item.el->type_ == ElementType::Battery || item.el->type_ == ElementType::Inductor) M++;
     }
     return M;
 }
 
 // Реализация модифицированного узлового анализа
-std::vector<std::vector<double>> makemat(std::vector<Parsed_Item> items,int circuit_size){
+std::vector<std::vector<double>> makemat(const std::vector<Parsed_Item>& items, const int& circuit_size){
     int N = circuit_size;
 
     //Подсчёт всех источников ЭДС
@@ -46,28 +46,27 @@ std::vector<std::vector<double>> makemat(std::vector<Parsed_Item> items,int circ
     for (const auto& item : items) {
         int u = item.from;
         int v = item.to;
-
+        const std::shared_ptr<Element> component = item.el;
         // Если на элементе сопротивление, добавляем проводимости
-        if (item.el->type_ == ElementType::Resistor) {
-            double y = 1.0 / std::static_pointer_cast<Resistor>(item.el)->resistance_;
+        if (component->type_ == ElementType::Resistor || component->type_ == ElementType::Bulb) {
+            double y = component->conductance();
             A[u][u] += y;
             A[v][v] += y;
             A[u][v] -= y;
             A[v][u] -= y;
         }
         // Минус для узла из которого вытекает, плюс для того, в который втекает. Вместе с
-        // предыдущим действием, это просто закон Ома
-        else if (item.el->type_ == ElementType::Source) {
-            double I = std::static_pointer_cast<Source>(item.el)->current_;
-
+        // предыдущим действием, это просто первое правило Кирхгофа
+        else if (component->type_ == ElementType::Source) {
+            double I = component->current_source();
             b[u] -= I;
             b[v] += I;
         }
-        // У батареи нет сопротивления, закон Ома не применим, второе правило Кирхгофа не выписать.
+        // У батареи нет сопротивления, закон Ома не применим, второе правило Кирхгофа напрямую не выписать.
         // Однако, если u и v связаны через батарею, для них выполнено phi_u - phi_v = ЭДС батареи
         // При том неизвестными, которые умножаются на эти элементы матрицы, уже являются токи между u и v
-        else if (item.el->type_ == ElementType::Battery) {
-            double E = std::static_pointer_cast<Battery>(item.el)->voltage_;
+        else if (item.el->type_ == ElementType::Battery || item.el->type_ == ElementType::Inductor) {
+            double E = component->voltage();
             A[u][voltage_source_idx] += 1.0;
             A[v][voltage_source_idx] -= 1.0;
 
@@ -77,6 +76,7 @@ std::vector<std::vector<double>> makemat(std::vector<Parsed_Item> items,int circ
 
             voltage_source_idx++;
         }
+        // Если компонента - конденсатор, интерпретируем как разрыв цепи
     }
     // Землю обнуляем, т.е. оставим элемент при ней единицей, остальные и справа - ноль
     int ground = 0;
@@ -117,8 +117,8 @@ void demo_result(const std::vector<double>& X, int N, int M) {
         qDebug().noquote() << rowStr;
     }
     qDebug() << "Токи на источниках:";
-    for (int i = 0; i < M; ++i) {
-        QString rowStr = QString("I%1 = %2 A").arg(i).arg(X[i], 0, 'f', 6);
+    for (int i = N; i < N+M; ++i) {
+        QString rowStr = QString("I%1 = %2 A").arg(i-N).arg(X[i], 0, 'f', 6);
         qDebug().noquote() << rowStr;
     }
 }
@@ -139,11 +139,10 @@ std::vector<double> Gauss(std::vector<std::vector<double>> &mat){
 
         if (k != i) swap_lines(mat,i,k);
 
-         for(int j = i + 1; j < N; j++){
+        for(int j = i + 1; j < N; j++){
             double coeft = mat[j][i]/mat[i][i];
             subtract_line(mat, j, i, coeft);
         }
-
     }
     for(int i = N-1; i >= 0; i--){
         for(int j = i-1; j >= 0; j--){

@@ -7,7 +7,7 @@
 #include <sstream>
 
 
-enum class ElementType {Battery, Resistor, Source, Capacitor, Lamp};
+enum class ElementType {Battery, Resistor, Source, Bulb, Capacitor, Inductor};
 
 struct Element{
     ElementType type_;
@@ -31,9 +31,6 @@ struct Battery : public Element{
     int count = 0;
 
     Battery(int number, double voltage, std::string name): Element(ElementType::Battery,number,name), voltage_(voltage){}
-    double conductance() const override{
-        return 1.0 / 1e-6;
-    }
     double voltage() const override{
         return voltage_;
     }
@@ -61,9 +58,20 @@ struct Capacitor : public Element{
 };
 
 
-struct Lamp : public Element{
-    double power_;
-    Lamp(int number, double power, std::string name): Element(ElementType::Lamp,number,name), power_(power){}
+struct Bulb : public Element{
+    double resistance_;
+    Bulb(int number, double resistance, std::string name): Element(ElementType::Bulb,number,name), resistance_(resistance){}
+    double conductance() const override{
+        return 1.0/resistance_;
+    }
+};
+
+struct Inductor : public Element{
+    double voltage_;
+    Inductor(int number, double voltage, std::string name): Element(ElementType::Inductor,number,name), voltage_(voltage){}
+    double voltage() const override{
+        return 0.0;
+    }
 };
 
 // Направленный элемент, имеет направление тока
