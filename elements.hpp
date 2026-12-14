@@ -67,8 +67,9 @@ struct Bulb : public Element{
 };
 
 struct Inductor : public Element{
+    double inductance_;
     double voltage_;
-    Inductor(int number, double voltage, std::string name): Element(ElementType::Inductor,number,name), voltage_(voltage){}
+    Inductor(int number, double inductance, std::string name): Element(ElementType::Inductor,number,name), inductance_(inductance){}
     double voltage() const override{
         return 0.0;
     }

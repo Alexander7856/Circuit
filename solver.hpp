@@ -110,15 +110,32 @@ void subtract_line(std::vector<std::vector<double>> &mat, int i, int j, double c
     }
 }
 
-void demo_result(const std::vector<double>& X, int N, int M) {
+void demo_result(const std::vector<double>& X, int N, int M, const std::vector<Parsed_Item>& items) {
     qDebug() << "Потенциалы на узлах:";
     for (int i = 0; i < N; ++i) {
         QString rowStr = QString("V%1 = %2 В").arg(i).arg(X[i], 0, 'f', 6);
         qDebug().noquote() << rowStr;
     }
-    qDebug() << "Токи на источниках:";
-    for (int i = N; i < N+M; ++i) {
-        QString rowStr = QString("I%1 = %2 A").arg(i-N).arg(X[i], 0, 'f', 6);
+    qDebug() << "Токи на участках цепи:";
+
+    int i = N;
+    for (const auto& item : items) {
+        int u = item.from;
+        int v = item.to;
+        double Y = item.el->conductance();
+        QString rowStr;
+
+        if (item.el->type_ == ElementType::Battery || item.el->type_ == ElementType::Inductor) {
+            rowStr =  QString("%1 %2--%3: %4 A").arg(QString::fromStdString(item.el->name_)).arg(u).arg(v).arg(X[i], 0, 'f', 6);
+            i++;
+        }
+        else if (item.el->type_ == ElementType::Source){
+            rowStr = QString("%1 %2--%3: %4 A").arg(QString::fromStdString(item.el->name_)).arg(u).arg(v).arg(item.el->current_source(), 0, 'f', 6);
+        }
+        else {
+            rowStr = QString("%1 %2--%3: %4 A").arg(QString::fromStdString(item.el->name_)).arg(u).arg(v).arg((X[u] - X[v]) * Y, 0, 'f', 6);
+        }
+
         qDebug().noquote() << rowStr;
     }
 }
@@ -133,8 +150,8 @@ std::vector<double> Gauss(std::vector<std::vector<double>> &mat){
         int k = find_nonzero(mat,i);
 
         if (k == -1){
-            qDebug() << "singular matrix!" << '\n';
-            return X;
+            qDebug() << "Короткое замыкание!" << '\n';
+            return {};
         }
 
         if (k != i) swap_lines(mat,i,k);

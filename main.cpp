@@ -44,13 +44,17 @@ int main(int argc, char *argv[])
     auto mat = makemat(items,C.getsize());
 
     std::vector<double> X = Gauss(mat);
-    demo_result(X,number_nodes,number_sources);
+
     Design_Renderer renderer;
     renderer.render(scene,C);
 
     view.setWindowTitle("Тест отрисовки схемы");
     view.resize(400, 300);
     view.show();
+    if (X.empty()){
+            return a.exec();
+    }
+    demo_result(X,number_nodes,number_sources,items);
 
     return a.exec();
 }
