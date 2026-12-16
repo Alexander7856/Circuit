@@ -1,16 +1,18 @@
 #include "qapplication.h"
 #include "qgraphicsscene.h"
 #include "qgraphicsview.h"
-#include "render.hpp"
+#include "renderQt.hpp"
 #include <iostream>
 #include <fstream>
 #include <sstream>
 #include <string>
 #include <QDebug>
 #include "reader.hpp"
+#include "reader_spice.hpp"
 #include <QFileInfo>
 #include <QTextStream>
 #include "solver.hpp"
+#include "output.hpp"
 
 std::string readFileToString(const std::string& filename) {
     QFile file(QString::fromStdString(filename));
@@ -36,23 +38,25 @@ int main(int argc, char *argv[])
 
     std::string text = readFileToString(filepath.toStdString());
     qDebug() << "Текст из файла:" << text;
-    int number_nodes, number_sources = 0;
-    auto items = Design_Reader::Parse(text, number_nodes);
+
+    Spice_Reader reader;
+    auto items = reader.Parse(text);
+    int number_nodes = reader.size();
     Circuit C(number_nodes, items);
-    number_sources = count_sources(items);
 
+    int number_sources = count_sources(items);
     auto mat = makemat(items,C.getsize());
-
     std::vector<double> X = Gauss(mat);
 
-    Design_Renderer renderer;
+    Qt_Renderer renderer;
     renderer.render(scene,C);
 
     view.setWindowTitle("Тест отрисовки схемы");
     view.resize(400, 300);
     view.show();
     if (X.empty()){
-            return a.exec();
+        qDebug() << "Короткое замыкание!" << '\n';
+        return a.exec();
     }
     demo_result(X,number_nodes,number_sources,items);
 

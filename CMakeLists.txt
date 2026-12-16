@@ -26,6 +26,9 @@ set(PROJECT_SOURCES
     render.hpp
     solver.hpp
     eldraw.hpp
+    output.hpp
+    renderQt.hpp
+    reader_spice.hpp
 )
 
 if(${QT_VERSION_MAJOR} GREATER_EQUAL 6)
